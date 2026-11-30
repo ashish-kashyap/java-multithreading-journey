@@ -31,13 +31,17 @@ java-multithreading-journey/
 ├── 03-problems-in-multithreading/
 │   ├── Demo.java    # Race condition & critical section (non-atomic count++)
 │   └── Demo2.java   # Visibility problem & volatile flag across threads
-└── 04-monitor-locks/
-    ├── Demo.java    # Fixing race condition with synchronized(this) block
-    ├── Demo2.java   # Synchronized instance method acquiring object monitor
-    ├── Demo3.java   # Multiple synchronized methods sharing the same object lock
-    ├── Demo4.java   # Custom lock objects & the new Object() pitfall
-    ├── Demo5.java   # Static synchronization using ClassName.class monitor
-    └── Demo6.java   # Object monitor (this) vs Class monitor (ClassName.class)
+├── 04-monitor-locks/
+│   ├── Demo.java    # Fixing race condition with synchronized(this) block
+│   ├── Demo2.java   # Synchronized instance method acquiring object monitor
+│   ├── Demo3.java   # Multiple synchronized methods sharing the same object lock
+│   ├── Demo4.java   # Custom lock objects & the new Object() pitfall
+│   ├── Demo5.java   # Static synchronization using ClassName.class monitor
+│   └── Demo6.java   # Object monitor (this) vs Class monitor (ClassName.class)
+└── 05-inter-thread-communication/
+    ├── Demo.java    # Uncoordinated Producer-Consumer (overwrites & invalid reads)
+    ├── Demo2.java   # Busy waiting inside synchronized (CPU waste & deadlock risk)
+    └── Demo3.java   # Safe Producer-Consumer using wait() & notify()
 ```
 
 ---
@@ -131,13 +135,39 @@ Directory: [`04-monitor-locks/`](./04-monitor-locks)
 
 ---
 
+### 05. Inter-Thread Communication
+Directory: [`05-inter-thread-communication/`](./05-inter-thread-communication)
+
+| File | Concept | Key Takeaways |
+| :--- | :--- | :--- |
+| [`Demo.java`](./05-inter-thread-communication/Demo.java) | **Uncoordinated Producer–Consumer** | Without synchronization or waiting, the producer can overwrite items before they are consumed and the consumer can read stale/`null` values. |
+| [`Demo2.java`](./05-inter-thread-communication/Demo2.java) | **Busy Waiting & Deadlock Risk** | Looping (`while (flag)`) inside a `synchronized` method wastes CPU and **holds the monitor lock**, blocking the other thread from entering to change `flag`. |
+| [`Demo3.java`](./05-inter-thread-communication/Demo3.java) | **`wait()` & `notify()`** | Uses `wait()` inside a `while` guard to release the monitor and pause until `notify()` signals a state change. |
+
+#### Key Rules & Comparisons
+- **Guarded Block Pattern:** Always check the condition in a `while` loop (not `if`) to handle **spurious wakeups** and re-check state after reacquiring the monitor:
+  ```java
+  synchronized (lock) {
+      while (!condition) {
+          lock.wait();
+      }
+      // Modify shared state
+      lock.notifyAll();
+  }
+  ```
+- **Monitor Ownership:** `wait()`, `notify()`, and `notifyAll()` belong to `Object` (not `Thread`) and must be called while owning that object's monitor, otherwise `IllegalMonitorStateException` is thrown.
+- **`Thread.sleep()` vs `wait()`:** `sleep()` keeps the monitor lock held; `wait()` releases the monitor lock and enters the object's waiting set until notified, interrupted, or timed out.
+- **`notify()` vs `notifyAll()`:** `notify()` wakes one arbitrary waiting thread (lower overhead, but risky when multiple conditions/roles share one monitor); `notifyAll()` wakes all waiting threads so each can recheck its condition (safer default). Neither immediately transfers the lock—the notifying thread must exit the `synchronized` block first.
+
+---
+
 ## 🚀 How to Compile and Run
 
 Make sure you have **Java (JDK 8 or higher)** installed.
 
-1. Navigate to a topic directory (for example, `01-thread-creation-and-lifecycle`, `02-thread-methods`, `03-problems-in-multithreading`, or `04-monitor-locks`):
+1. Navigate to a topic directory (for example, `01-thread-creation-and-lifecycle` through `05-inter-thread-communication`):
    ```bash
-   cd 04-monitor-locks
+   cd 05-inter-thread-communication
    ```
 
 2. Compile all `.java` files:
@@ -149,7 +179,7 @@ Make sure you have **Java (JDK 8 or higher)** installed.
    ```bash
    java Demo
    java Demo2
-   # ... up to Demo6
+   java Demo3
    ```
 
 > **Note:** Compiled `.class` files are automatically ignored by `.gitignore` to keep the repository clean.
@@ -162,5 +192,5 @@ Make sure you have **Java (JDK 8 or higher)** installed.
 - [x] **02. Thread Methods & Control** (`sleep`, `join`, `yield`, `interrupt`, `isAlive`, `setName`, Priority, Daemon threads)
 - [x] **03. Problems in Multithreading** (Race conditions, Critical section, Atomicity, Visibility, Ordering, `volatile`)
 - [x] **04. Synchronization & Monitor Locks** (`synchronized` methods/blocks, `this` vs `Class` monitor, custom locks, reentrancy)
-- [ ] **05. Inter-Thread Communication** (`wait`, `notify`, `notifyAll`, Producer-Consumer)
+- [x] **05. Inter-Thread Communication** (`wait`, `notify`, `notifyAll`, guarded blocks, Producer-Consumer)
 - [ ] **06. Concurrency Utilities & Executors** (`ReentrantLock`, `AtomicInteger`, `Semaphore`, `CountDownLatch`, Thread pools, `CompletableFuture`)
