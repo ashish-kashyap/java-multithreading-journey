@@ -38,10 +38,14 @@ java-multithreading-journey/
 │   ├── Demo4.java   # Custom lock objects & the new Object() pitfall
 │   ├── Demo5.java   # Static synchronization using ClassName.class monitor
 │   └── Demo6.java   # Object monitor (this) vs Class monitor (ClassName.class)
-└── 05-inter-thread-communication/
-    ├── Demo.java    # Uncoordinated Producer-Consumer (overwrites & invalid reads)
-    ├── Demo2.java   # Busy waiting inside synchronized (CPU waste & deadlock risk)
-    └── Demo3.java   # Safe Producer-Consumer using wait() & notify()
+├── 05-inter-thread-communication/
+│   ├── Demo.java    # Uncoordinated Producer-Consumer (overwrites & invalid reads)
+│   ├── Demo2.java   # Busy waiting inside synchronized (CPU waste & deadlock risk)
+│   └── Demo3.java   # Safe Producer-Consumer using wait() & notify()
+└── 06-java-locks/
+    ├── Demo.java    # Explicit locking with ReentrantLock (lock / try-finally unlock)
+    ├── Demo2.java   # Concurrent readers & exclusive writers with ReentrantReadWriteLock
+    └── Demo3.java   # Optimistic reading & validation with StampedLock
 ```
 
 ---
@@ -161,13 +165,34 @@ Directory: [`05-inter-thread-communication/`](./05-inter-thread-communication)
 
 ---
 
+### 06. Advanced Locks in Java
+Directory: [`06-java-locks/`](./06-java-locks)
+
+| File | Concept | Key Takeaways |
+| :--- | :--- | :--- |
+| [`Demo.java`](./06-java-locks/Demo.java) | **`ReentrantLock`** | Explicit mutual exclusion using `lock.lock()` and `try { ... } finally { lock.unlock(); }`. Supports `tryLock()`, timed `tryLock(timeout, unit)`, `lockInterruptibly()`, optional fairness, and multiple `Condition` queues. |
+| [`Demo2.java`](./06-java-locks/Demo2.java) | **`ReentrantReadWriteLock`** | Splits access into a shared `readLock()` (multiple concurrent readers allowed) and an exclusive `writeLock()` (blocks all readers and other writers) for read-heavy workloads. |
+| [`Demo3.java`](./06-java-locks/Demo3.java) | **`StampedLock`** | Uses stamp tokens with `tryOptimisticRead()` + `validate(stamp)` to read without blocking, falling back to pessimistic `readLock()` if a writer intervened. *(Note: `StampedLock` is not reentrant.)* |
+
+#### Explicit Locking Quick Reference
+| Tool | Main Purpose | Key Characteristics |
+| :--- | :--- | :--- |
+| **`synchronized`** | Basic mutual exclusion | Automatic acquire/release, reentrant, single monitor wait set |
+| **`ReentrantLock`** | Flexible exclusive locking | `tryLock()`, timed/interruptible acquisition, fairness option, multiple `Condition` objects |
+| **`ReentrantReadWriteLock`** | Read-heavy shared state | Concurrent readers, exclusive writer, reentrant, supports lock downgrading |
+| **`StampedLock`** | Optimized read-heavy access | Optimistic reads with `validate(stamp)`, stamp-based, **not reentrant** |
+| **`Semaphore`** | Limit concurrency | Configurable number of permits (`acquire()` / `release()`), non-ownership model |
+| **`Condition`** | Wait for state predicates | Multiple wait sets per `Lock` (`await()`, `signal()`, `signalAll()`) |
+
+---
+
 ## 🚀 How to Compile and Run
 
 Make sure you have **Java (JDK 8 or higher)** installed.
 
-1. Navigate to a topic directory (for example, `01-thread-creation-and-lifecycle` through `05-inter-thread-communication`):
+1. Navigate to a topic directory (for example, `01-thread-creation-and-lifecycle` through `06-java-locks`):
    ```bash
-   cd 05-inter-thread-communication
+   cd 06-java-locks
    ```
 
 2. Compile all `.java` files:
@@ -193,4 +218,5 @@ Make sure you have **Java (JDK 8 or higher)** installed.
 - [x] **03. Problems in Multithreading** (Race conditions, Critical section, Atomicity, Visibility, Ordering, `volatile`)
 - [x] **04. Synchronization & Monitor Locks** (`synchronized` methods/blocks, `this` vs `Class` monitor, custom locks, reentrancy)
 - [x] **05. Inter-Thread Communication** (`wait`, `notify`, `notifyAll`, guarded blocks, Producer-Consumer)
-- [ ] **06. Concurrency Utilities & Executors** (`ReentrantLock`, `AtomicInteger`, `Semaphore`, `CountDownLatch`, Thread pools, `CompletableFuture`)
+- [x] **06. Advanced Locks in Java** (`ReentrantLock`, `ReentrantReadWriteLock`, `StampedLock`, `Semaphore`, `Condition`)
+- [ ] **07. Concurrency Utilities & Executors** (`AtomicInteger`, `CountDownLatch`, Thread pools, `Callable`, `CompletableFuture`)
